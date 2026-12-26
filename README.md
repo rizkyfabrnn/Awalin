@@ -17,4 +17,4 @@ Kamu punya tugas esai yang tertunda. Tambahkan tugasnya, pecah jadi 3 langkah, l
 - Data disimpan di browser perangkat itu saja (localStorage), tanpa sinkronisasi.
 
 ## Penggunaan AI
-Claude dipakai untuk menyederhanakan tampilan, menambah keterangan layar, label, dan draf README ini. [Lengkapi: cara kelompok memverifikasi, bagian yang diperbaiki, dan AI lain yang dipakai.]
+Claude dipakai untuk menyederhanakan tampilan, menambah keterangan layar, label, dan draf README ini
