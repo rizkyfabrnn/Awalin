@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Awalin</title>
+    <meta name="description" content="Prototipe aplikasi anti-menunda untuk mahasiswa dengan pendekatan micro-step, timer 5 menit, dan antarmuka yang sederhana.">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==================== DESIGN SYSTEM TOKENS (v4.0 GLASS) ==================== */
+        :root {
+            color-scheme: light;
+            --bg-base: #eef2ff;
+            --bg-gradient: linear-gradient(145deg, #f0e7ff 0%, #e1e8ff 48%, #fce7f3 100%);
+            --screen-base: #fcf6f3;
+            --ink: #14121d;
+            --ink-soft: #47445c;
+            --ink-pill: #13111c;
+            --lilac-soft: rgba(234, 223, 255, 0.72);
+            --lilac-deep: #6b46d9;
+
+            /* Luminous Glass Surfaces */
+            --glass-bg: rgba(255, 255, 255, 0.44);
+            --glass-bg-strong: rgba(255, 255, 255, 0.62);
+            --glass-surface: rgba(255, 255, 255, 0.50);
+            --glass-border: rgba(255, 255, 255, 0.78);
+            --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.32);
+
+            /* Light Glass (Lockscreen Screen 5) */
+            --light-glass-bg: rgba(255, 255, 255, 0.48);
+            --light-glass-btn: rgba(255, 255, 255, 0.78);
+            --light-glass-btn-sec: rgba(255, 255, 255, 0.42);
+
+            /* Layered Colored Ambient Shadows */
+            --shadow-soft:
+                0 16px 38px -14px rgba(107, 70, 217, 0.16),
+                0 6px 16px -6px rgba(20, 18, 29, 0.08);
+            --shadow-card:
+                0 12px 26px -10px rgba(118, 84, 214, 0.15),
+                0 3px 10px -4px rgba(20, 18, 29, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.92);
+            --shadow-phone:
+                0 36px 70px -20px rgba(79, 55, 168, 0.28),
+                0 14px 32px -12px rgba(20, 18, 29, 0.18),
+                0 0 0 1px rgba(255, 255, 255, 0.45);
+            --shadow-hero:
+                0 18px 34px -10px rgba(139, 92, 246, 0.32),
+                0 6px 16px -6px rgba(244, 114, 182, 0.22),
+                inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+            /* Realtime pointer coordinates (updated by JS) */
+            --mx: 50%;
+            --my: 50%;
+            --rx: 0deg;
+            --ry: 0deg;
+
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Helvetica, Arial, sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ==================== AMBIENT LOOPING MESH ORBS (PAGE) ==================== */
+        .page-ambient {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 999px;
+            filter: blur(72px);
+            opacity: 0.62;
+            will-change: transform;
+        }
+        .orb-1 {
+            width: 48vw;
+            height: 48vw;
+            max-width: 620px;
+            max-height: 620px;
+            top: -12%;
+            left: -8%;
+            background: radial-gradient(circle, #c4b5fd 0%, #a78bfa 45%, transparent 72%);
+            animation: driftA 18s ease-in-out infinite alternate;
+        }
+        .orb-2 {
+            width: 44vw;
+            height: 44vw;
+            max-width: 560px;
+            max-height: 560px;
+            top: 18%;
+            right: -10%;
+            background: radial-gradient(circle, #fbcfe8 0%, #f9a8d4 45%, transparent 72%);
+            animation: driftB 22s ease-in-out infinite alternate;
+        }
+        .orb-3 {
+            width: 42vw;
+            height: 42vw;
+            max-width: 540px;
+            max-height: 540px;
+            bottom: -14%;
+            left: 24%;
+            background: radial-gradient(circle, #bae6fd 0%, #fed7aa 55%, transparent 76%);
+            animation: driftC 20s ease-in-out infinite alternate;
+        }
+
+        /* ==================== TYPOGRAPHY ==================== */
+        h1, h2, h3, h4 {
+            letter-spacing: -0.035em;
+            font-weight: 800;
+            line-height: 1.08;
+            color: var(--ink);
+        }
+
+        .page-headline {
+            font-size: clamp(1.6rem, 3vw, 2.45rem);
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            line-height: 1.04;
+        }
+        .page-subtitle {
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.45;
+            color: var(--ink-soft);
+        }
+        .screen-headline {
+            font-weight: 900;
+            letter-spacing: -0.038em;
+            line-height: 1.06;
+            color: var(--ink);
+        }
+        .screen-headline-lg { font-size: 1.85rem; }
+        .screen-headline-md { font-size: 1.45rem; }
+        .screen-headline-sm { font-size: 1.22rem; }
+        .phone-frame-mini .screen-headline-lg { font-size: 1.42rem; }
+        .phone-frame-mini .screen-headline-md { font-size: 1.2rem; }
+        .phone-frame-mini .screen-headline-sm { font-size: 1.06rem; }
+        .hero-headline {
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.12;
+        }
+        .display-metric {
+            font-weight: 900;
+            letter-spacing: -0.045em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        .text-ink { color: var(--ink); }
+        .bg-ink { background-color: var(--ink-pill); }
+        .text-lilac-deep { color: var(--lilac-deep); }
+        .bg-lilac-soft { background-color: var(--lilac-soft); }
+        .shadow-soft { box-shadow: var(--shadow-soft); }
+        .shadow-phone { box-shadow: var(--shadow-phone); }
+
+        /* ==================== GLASS SURFACES & REFRACTION BORDERS ==================== */
+        .header-glass {
+            background: rgba(255, 255, 255, 0.54);
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: 0 8px 30px -16px rgba(107, 70, 217, 0.16);
+        }
+
+        .glass-edge {
+            position: relative;
+        }
+        .glass-edge::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.95) 0%,
+                rgba(196, 181, 253, 0.55) 36%,
+                rgba(125, 211, 252, 0.45) 68%,
+                rgba(255, 255, 255, 0.85) 100%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .surface-card {
+            background: var(--glass-surface);
+            backdrop-filter: blur(22px) saturate(155%);
+            -webkit-backdrop-filter: blur(22px) saturate(155%);
+            border-radius: 26px;
+            box-shadow: var(--shadow-soft), var(--glass-specular);
+        }
+
+        .pastel-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(155%);
+            -webkit-backdrop-filter: blur(20px) saturate(155%);
+            box-shadow: var(--shadow-card);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.65);
+        }
+
+        /* Performance tier: lighter blur inside the 8 mini board frames */
+        .phone-frame-mini .pastel-card,
+        .phone-frame-mini .light-glass-card {
+            backdrop-filter: blur(10px) saturate(130%);
+            -webkit-backdrop-filter: blur(10px) saturate(130%);
+        }
+
+        .hero-card {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(
+                135deg,
+                rgba(233, 220, 255, 0.66) 0%,
+                rgba(211, 189, 252, 0.58) 52%,
+                rgba(255, 211, 194, 0.68) 100%
+            );
+            backdrop-filter: blur(24px) saturate(165%);
+            -webkit-backdrop-filter: blur(24px) saturate(165%);
+            border-radius: 22px;
+            box-shadow: var(--shadow-hero);
+        }
+        /* Pointer-tracked specular highlight on interactive hero card */
+        .hero-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                220px circle at var(--mx) var(--my),
+                rgba(255, 255, 255, 0.55),
+                transparent 60%
+            );
+            opacity: 0;
+            transition: opacity 0.28s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .phone-frame-interactive .hero-card:hover::after {
+            opacity: 1;
+        }
+        .hero-card > * {
+            position: relative;
+            z-index: 3;
+        }
+
+        /* Buttons */
+        .pill-btn-soft {
+            background: rgba(255, 255, 255, 0.62);
+            backdrop-filter: blur(14px) saturate(140%);
+            -webkit-backdrop-filter: blur(14px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 999px;
+            color: var(--ink);
+            box-shadow: 0 4px 12px -4px rgba(107, 70, 217, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: transform 0.28s cubic-bezier(0.34, 1.8, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease;
+        }
+        .pill-btn-soft:hover {
+            background: rgba(255, 255, 255, 0.88);
+            box-shadow: 0 8px 18px -6px rgba(107, 70, 217, 0.2);
+        }
+        .pill-btn-soft:active { transform: scale(0.94); }
+
+        .pill-primary {
+            background: linear-gradient(135deg, #1b1829 0%, #0f0d16 100%);
+            color: #ffffff;
+            border-radius: 999px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 22px -8px rgba(19, 17, 28, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            transition: transform 0.3s cubic-bezier(0.34, 1.8, 0.64, 1), box-shadow 0.25s ease, opacity 0.2s ease;
+        }
+        .pill-primary:hover {
+            opacity: 0.95;
+            box-shadow: 0 14px 26px -8px rgba(107, 70, 217, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+        .pill-primary:active { transform: scale(0.94); }
+
+        .pill-secondary {
+            background: rgba(255, 255, 255, 0.56);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: var(--ink);
+            border: 1px solid rgba(255, 255, 255, 0.82);
+            border-radius: 999px;
+            font-weight: 700;
+            box-shadow: 0 4px 12px -4px rgba(20, 18, 29, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: transform 0.3s cubic-bezier(0.34, 1.8, 0.64, 1), background 0.2s ease;
+        }
+        .pill-secondary:hover { background: rgba(255, 255, 255, 0.82); }
+        .pill-secondary:active { transform: scale(0.94); }
+
+        .mode-btn {
+            padding: 0.45rem 1rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #47445c;
+            transition: all 0.25s ease;
+        }
+        .mode-btn-active {
+            background: linear-gradient(135deg, #1b1829 0%, #0f0d16 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 14px -4px rgba(19, 17, 28, 0.35);
+        }
+
+        /* ==================== PHONE FRAME + INNER MESH ORBS ==================== */
+        .phone-tilt-stage {
+            perspective: 1100px;
+            width: 100%;
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .phone-frame {
+            border-radius: 38px;
+            border: 7px solid #161420;
+            background: var(--screen-base);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .phone-frame-mini {
+            width: 280px;
+            height: 585px;
+            border-radius: 34px;
+            border: 6px solid #161420;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease;
+        }
+        .phone-frame-mini:hover {
+            transform: translateY(-7px);
+            box-shadow: 0 32px 60px -14px rgba(107, 70, 217, 0.32);
+        }
+        .phone-frame-interactive {
+            width: 100%;
+            max-width: 360px;
+            height: 750px;
+            border: 9px solid #161420;
+            border-radius: 52px;
+            transform: rotateX(var(--rx)) rotateY(var(--ry));
+            transition: transform 0.16s ease-out, box-shadow 0.28s ease;
+            will-change: transform;
+        }
+
+        /* Animated glowing orbs inside the phone screen so glass refracts real color */
+        .screen-backdrop-orbs {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+            background: linear-gradient(170deg, #fff5f0 0%, #f5edff 52%, #edf6ff 100%);
+        }
+        .inner-orb {
+            position: absolute;
+            border-radius: 999px;
+            filter: blur(42px);
+            opacity: 0.72;
+        }
+        .inner-orb-a {
+            width: 210px;
+            height: 210px;
+            top: -30px;
+            right: -45px;
+            background: radial-gradient(circle, #d8b4fe 0%, #c084fc 52%, transparent 74%);
+            animation: driftA 11s ease-in-out infinite alternate;
+        }
+        .inner-orb-b {
+            width: 200px;
+            height: 200px;
+            bottom: 12%;
+            left: -55px;
+            background: radial-gradient(circle, #fed7aa 0%, #fdba74 52%, transparent 74%);
+            animation: driftB 13s ease-in-out infinite alternate;
+        }
+        .inner-orb-c {
+            width: 180px;
+            height: 180px;
+            top: 38%;
+            right: -40px;
+            background: radial-gradient(circle, #bae6fd 0%, #f9a8d4 58%, transparent 76%);
+            animation: driftC 12s ease-in-out infinite alternate;
+        }
+        .phone-frame-mini .inner-orb {
+            animation: none;
+            filter: blur(34px);
+        }
+
+        .notch {
+            width: 96px;
+            height: 24px;
+            background: #0a0910;
+            border-radius: 999px;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            box-shadow: inset 0 -1px 2px rgba(255, 255, 255, 0.14);
+        }
+        .phone-frame-mini .notch {
+            width: 72px;
+            height: 16px;
+            top: 8px;
+        }
+
+        .status-bar {
+            position: absolute;
+            top: 14px;
+            left: 28px;
+            right: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            z-index: 29;
+            pointer-events: none;
+            color: var(--ink);
+            transition: color 0.25s ease;
+        }
+
+        .home-indicator {
+            width: 104px;
+            height: 4px;
+            background: rgba(20, 18, 29, 0.22);
+            border-radius: 99px;
+            margin: 6px auto 9px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ==================== INNER SCREENS ==================== */
+        .app-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overflow-x: hidden;
+            position: relative;
+            z-index: 2;
+            padding: 46px 18px 12px;
+            background: transparent;
+        }
+        .phone-frame-mini .app-screen {
+            padding: 34px 16px 10px;
+        }
+        .phone-scroll::-webkit-scrollbar { width: 3px; }
+        .phone-scroll::-webkit-scrollbar-track { background: transparent; }
+        .phone-scroll::-webkit-scrollbar-thumb { background: rgba(20, 18, 29, 0.14); border-radius: 99px; }
+
+        /* ==================== LOCKSCREEN LIGHT GLASS (SCREEN 5) ==================== */
+        .wallpaper-aurora {
+            background:
+                radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.55) 0%, transparent 45%),
+                linear-gradient(165deg, #c4b5fd 0%, #a5b4fc 44%, #fbcfe8 100%) !important;
+        }
+        .wallpaper-malam {
+            background:
+                radial-gradient(circle at 75% 22%, rgba(167, 139, 250, 0.45) 0%, transparent 45%),
+                linear-gradient(180deg, #1e293b 0%, #312e81 55%, #4c1d95 100%) !important;
+        }
+        .wallpaper-pagi {
+            background:
+                radial-gradient(circle at 20% 24%, rgba(255, 255, 255, 0.65) 0%, transparent 48%),
+                linear-gradient(170deg, #93c5fd 0%, #bae6fd 50%, #fde68a 100%) !important;
+        }
+
+        .light-glass-card {
+            background: var(--light-glass-bg);
+            backdrop-filter: blur(26px) saturate(165%);
+            -webkit-backdrop-filter: blur(26px) saturate(165%);
+            border-radius: 26px;
+            box-shadow:
+                0 22px 44px -14px rgba(30, 27, 75, 0.24),
+                inset 0 1px 0 rgba(255, 255, 255, 0.96),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .light-glass-pill-primary {
+            background: var(--light-glass-btn);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            color: #14121d;
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 12px 24px -10px rgba(30, 27, 75, 0.22), inset 0 1px 0 rgba(255, 255, 255, 1);
+        }
+        .light-glass-pill-secondary {
+            background: var(--light-glass-btn-sec);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        }
+
+        .clock-shadow-light {
+            text-shadow: 0 8px 24px rgba(30, 27, 75, 0.16);
+        }
+        .clock-shadow-dark {
+            text-shadow: 0 8px 24px rgba(2, 6, 23, 0.4);
+        }
+
+        /* Timer active glowing pulse */
+        .timer-active-glow {
+            animation: pulseGlow 2.4s ease-in-out infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.38)); }
+            50% { filter: drop-shadow(0 0 18px rgba(236, 72, 153, 0.55)); }
+        }
+
+        /* Mascot & Halo */
+        .pal {
+            display: block;
+            margin: 0 auto;
+            overflow: visible;
+            animation: bob 4s ease-in-out infinite;
+        }
+        .halo {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 8px 0;
+        }
+
+        /* Glass Inputs */
+        .glass-input {
+            background: rgba(255, 255, 255, 0.62);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: inset 0 1px 2px rgba(20, 18, 29, 0.04);
+        }
+
+        /* Toast & Modal */
+        .toast-pill {
+            margin-top: 14px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(20, 18, 29, 0.86);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 14px 28px -8px rgba(19, 17, 28, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 18, 29, 0.32);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+            padding: 16px;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 320px;
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(26px) saturate(160%);
+            -webkit-backdrop-filter: blur(26px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            border-radius: 26px;
+            padding: 20px;
+            box-shadow: 0 28px 54px -14px rgba(30, 27, 75, 0.28), inset 0 1px 0 rgba(255, 255, 255, 1);
+            animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            top: -12px;
+            width: 8px;
+            height: 12px;
+            border-radius: 4px;
+            z-index: 90;
+            pointer-events: none;
+            animation: fall 2.3s ease-in forwards;
+        }
+
+        /* Animations */
+        .screen-enter { animation: screenIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .screen-exit { animation: screenOut 0.18s ease-in both; }
+        .pop-item { animation: popIn 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+        .view-panel { animation: fadeIn 0.28s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes screenIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes screenOut {
+            from { opacity: 1; transform: translateY(0) scale(1); }
+            to { opacity: 0; transform: translateY(-8px) scale(0.985); }
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(16px) scale(0.88); }
+            70% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes bob {
+            0%, 100% { transform: translateY(0) scale(1, 1); }
+            50% { transform: translateY(-8px) scale(1.03, 0.97); }
+        }
+        @keyframes ring {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.07); opacity: 0.5; }
+        }
+        @keyframes driftA {
+            from { transform: translate3d(0, 0, 0) scale(1); }
+            to { transform: translate3d(38px, 28px, 0) scale(1.12); }
+        }
+        @keyframes driftB {
+            from { transform: translate3d(0, 0, 0) scale(1.05); }
+            to { transform: translate3d(-34px, -24px, 0) scale(0.95); }
+        }
+        @keyframes driftC {
+            from { transform: translate3d(0, 0, 0) scale(0.96); }
+            to { transform: translate3d(26px, -30px, 0) scale(1.1); }
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(520deg); opacity: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+            .phone-frame-interactive {
+                transform: none !important;
+            }
+        }
+    
+        .focus-dial { border-radius: 50%; background: radial-gradient(circle, #fff 58%, #f5efff 100%); box-shadow: 0 18px 36px -12px rgba(109, 72, 204, .38), inset 0 0 0 1px #fff; }
+        .focus-pal { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 92px; }
+        .focus-pal .pal { filter: drop-shadow(0 12px 14px rgba(109, 72, 204, .42)); }
+        .focus-pal i { width: 84px; height: 10px; margin-top: 4px; border-radius: 50%; background: rgba(76, 48, 140, .28); filter: blur(5px); animation: ground 4s ease-in-out infinite; }
+        @keyframes ground { 50% { transform: scale(.72); opacity: .55; } }
+        @media (prefers-reduced-motion: reduce) { .focus-pal i { animation: none; } }
+    
+        .app-screen.focus-screen { gap: 18px; }
+        .phone-frame-mini .app-screen.focus-screen { gap: 10px; }
+        .focus-screen > :nth-child(3) { margin-top: 8px; }
+        .focus-screen > :last-child { margin-bottom: auto; }
+            .focus-screen #timer-display { font-size: 27px !important; color: #17134a; line-height: 1.1; }
+            .app-screen .overflow-x-auto { flex-wrap: wrap; overflow: visible; flex-shrink: 0; scrollbar-width: none; }
+        .app-screen .overflow-x-auto::-webkit-scrollbar { display: none; }
+    </style>
+<style id="lofi">
+html{filter:grayscale(1)}
+:root{--bg-gradient:#f4f4f4}
+body{background:#f4f4f4!important}
+.page-ambient,.screen-backdrop-orbs,.glass-edge::before,.hero-card::after{display:none!important}
+*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+.header-glass,.surface-card,.hero-card,.pastel-card,.modal-card,.phone-frame .app-screen,[class*="wallpaper-"]{background:#fff!important}
+.surface-card,.hero-card,.pastel-card,.pill-secondary,.pill-btn-soft,[class*="light-glass"]{border:1px solid #999!important}
+.pill-primary,.mode-btn-active,[class*="light-glass-pill-primary"]{background:#111!important;color:#fff!important}
+.phone-frame{background:#fff!important;border:2px solid #333!important}
+.phone-tilt-stage,.phone-frame-interactive{transform:none!important;perspective:none!important}
+.purpose{font-size:12px;line-height:1.5;color:#333}
+.phone-frame .text-\[9px\],.phone-frame .text-\[10px\],.phone-frame .text-\[11px\]{font-size:12px!important}
+[data-action="edit-task"],[data-action="delete-task"],[data-action="toggle-complete"]{min-width:32px;min-height:32px;font-size:12px!important}
+.phone-frame button.rounded-full.border:not(.bg-ink):not(.text-white),.phone-frame label.rounded-full.border:not(.bg-ink):not(.text-white){background:transparent!important;border:1px solid #888!important}
+.phone-frame .hero-card{flex-shrink:0}
+.phone-frame .pastel-card.justify-between{flex-wrap:wrap}
+.phone-frame .pastel-card .truncate{white-space:normal}
+.phone-frame .pastel-card.justify-between>div:last-child{margin-left:auto}
+.step-box{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0;border:1.5px solid #555;border-radius:6px;font-size:14px;font-weight:800}
+.step-box.on{background:#111;border-color:#111;color:#fff}
+.phone-frame [data-action="toggle-complete"].text-white{background:#111!important;border-color:#111!important;color:#fff!important}
+.step-done>span:not(.step-box){text-decoration:line-through}
+.step-box,.step-box.on{text-decoration:none!important}
+.phone-frame button.bg-emerald-500{background:#111!important;border-color:#111!important;color:#fff!important}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Ambient Looping Background Orbs -->
+    <div class="page-ambient" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="sticky top-0 z-40 header-glass">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center font-extrabold text-sm shadow-md">
+                        A
+                    </div>
+                    <h1 class="page-headline">Awalin</h1>
+                </div>
+                <p class="page-subtitle mt-1">
+                    Solusi anti-menunda dengan pendekatan <em>micro-step</em> &amp; timer 5 menit.
+                </p>
+            </div>
+
+            <!-- Action & Mode Switcher -->
+            <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+                <button id="btn-toggle-sound" type="button" class="pill-btn-soft px-3 py-2 text-xs font-semibold flex items-center gap-1.5" title="Toggle suara & getar">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label">Suara On</span>
+                </button>
+                <button id="btn-reset-demo" type="button" class="pill-btn-soft px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50/80" title="Reset semua data uji coba">
+                    ↺ Reset Demo
+                </button>
+
+                <div class="inline-flex p-1 bg-white/55 backdrop-blur-md rounded-full shadow-soft border border-white/80">
+                    <button id="btn-mode-board" type="button" class="mode-btn mode-btn-active">
+                        <span>Papan Layar</span>
+                    </button>
+                    <button id="btn-mode-interactive" type="button" class="mode-btn">
+                        <span>Coba Interaktif</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- MODE 1: PAPAN LAYAR -->
+        <section id="view-board" class="space-y-6 view-panel">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+                <p><b>Skenario uji:</b> Kamu punya tugas esai yang tertunda. Tambahkan tugasnya, pecah jadi 3 langkah, lalu mulai timer. (Data awal adalah data contoh, notifikasi hanya simulasi.)</p>
+            </div>
+
+            <div id="board-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 justify-items-center items-start"></div>
+        </section>
+
+        <!-- MODE 2: COBA INTERAKTIF -->
+        <section id="view-interactive" class="hidden view-panel">
+            <div class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10">
+
+                <!-- Quick Jump Sidebar -->
+                <div class="w-full lg:w-64 surface-card glass-edge p-5 order-2 lg:order-1">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Alur Layar</h2>
+                        <span id="current-step-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-lilac-soft text-lilac-deep border border-white/70">0 / 7</span>
+                    </div>
+                    <div id="quick-jump-list" class="flex flex-wrap lg:flex-col gap-1.5"></div>
+                    <div class="mt-4 pt-4 border-t border-white/60 text-[11px] text-slate-600 leading-relaxed space-y-1">
+                        <p><b>Skenario uji:</b> tambahkan satu tugas, pecah jadi 3 langkah, lalu mulai timer.</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Phone Mockup with Pointer Tilt Stage -->
+                <div class="phone-tilt-stage order-1 lg:order-2" id="phone-tilt-stage">
+                    <div id="interactive-phone-shell" class="phone-frame phone-frame-interactive shadow-phone relative">
+                        <!-- Inner looping orbs for real refraction behind .app-screen -->
+                        <div class="screen-backdrop-orbs" id="interactive-backdrop-orbs" aria-hidden="true">
+                            <div class="inner-orb inner-orb-a"></div>
+                            <div class="inner-orb inner-orb-b"></div>
+                            <div class="inner-orb inner-orb-c"></div>
+                        </div>
+                        <div class="notch"></div>
+                        <div class="status-bar" id="interactive-status-bar">
+                            <span id="live-clock">9:41</span>
+                            <svg width="66" height="13" viewBox="0 0 66 13" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="6" width="3" height="6" rx="1"/><rect x="9" y="3.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="1" width="3" height="11" rx="1"/><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M22 4.6a9.5 9.5 0 0 1 13 0M25 8a5 5 0 0 1 7 0"/></g><circle cx="28.5" cy="10.8" r="1.5"/><rect x="40.5" y="1" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".4"/><rect x="42.5" y="3" width="15" height="7" rx="1.6"/><path d="M64 4.5q2 .5 2 2t-2 2z" opacity=".45"/></svg>
+                        </div>
+                        <div id="interactive-screen-mount" class="relative z-10 flex-1 flex flex-col overflow-hidden"></div>
+                        <div id="interactive-home-bar" class="home-indicator"></div>
+                    </div>
+
+                    <!-- Toast -->
+                    <div id="app-toast" class="toast-pill opacity-0 pointer-events-none">
+                        <span class="w-2 h-2 rounded-full bg-amber-300"></span>
+                        <span id="app-toast-text">Siap dimulai!</span>
+                    </div>
+                </div>
+
+                <!-- Panel Info & Status Uji -->
+                <div class="w-full lg:w-64 surface-card glass-edge p-5 order-3 space-y-4">
+                    
+                    <div class="pt-3 border-t border-white/60 text-[11px] text-slate-600 leading-relaxed">
+                        <p id="screen-help" class="purpose"></p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <h3 id="modal-title" class="text-base font-bold text-ink">Konfirmasi</h3>
+            <p id="modal-message" class="text-xs text-slate-600 mt-1.5 leading-relaxed">Apakah kamu yakin?</p>
+            <div class="flex gap-2 mt-5">
+                <button id="modal-cancel" type="button" class="flex-1 py-2.5 rounded-full bg-white/70 border border-white text-xs font-bold text-slate-700 hover:bg-white transition">Batal</button>
+                <button id="modal-confirm" type="button" class="flex-1 py-2.5 rounded-full bg-ink text-white text-xs font-bold hover:opacity-90 transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /* ==================== STATE & STORAGE ==================== */
+            const STORAGE_KEY = 'mulai5menit_state_v4_glass';
+
+            const STEP_TEMPLATES = {
+                Esai: ['Buka dokumen', 'Tulis 3 poin utama', 'Cari 1 sumber'],
+                Slide: ['Buat judul cover', 'Isi outline 3 slide', 'Cari 1 gambar'],
+                Bacaan: ['Baca halaman 1', 'Stabilo 3 kalimat', 'Tulis 1 ringkasan']
+            };
+
+            const PURPOSE = [
+ ['Kenalan dengan cara kerja aplikasi.','Tekan tombol mulai, atau Lewati.'],
+ ['Belum ada tugas.','Tambah tugas baru atau pilih contoh.'],
+ ['Catat tugas yang sedang ditunda.','Isi judul, tenggat, kesulitan, lalu lanjut.'],
+ ['Ubah tugas besar jadi 3 langkah kecil.','Tulis langkahnya, lalu simpan.'],
+ ['Tahu apa yang harus dikerjakan sekarang.','Mulai sesi pada tugas utama.'],
+ ['SIMULASI, bukan notifikasi HP asli: pengingat waktu mulai.','Buka sesi fokus dari notifikasi.'],
+ ['Mengerjakan satu langkah selama 5 menit.','Jalankan timer dan centang langkah.'],
+ ['Melihat hasil sesi.','Pilih lanjut atau kembali ke beranda.']
+];
+            const SCREEN_META = [
+                { id: 0, label: '0. Onboarding' },
+                { id: 1, label: '1. Beranda Kosong' },
+                { id: 2, label: '2. Tambah Tugas' },
+                { id: 3, label: '3. Pecah Langkah' },
+                { id: 4, label: '4. Beranda Terisi' },
+                { id: 5, label: '5. Notifikasi (Simulasi)' },
+                { id: 6, label: '6. Ruang Fokus' },
+                { id: 7, label: '7. Hasil Sesi' }
+            ];
+
+            function createDefaultState() {
+                return {
+                    mode: 'board',
+                    currentScreen: 0,
+                    onboardingDone: false,
+                    soundEnabled: true,
+                    wallpaperTheme: 'aurora',
+                    streakDays: 3,
+                    activeFilter: 'Semua',
+                    editingTaskId: null,
+                    activeTaskId: 'task-main',
+                    draft: {
+                        title: 'Esai Literasi Digital',
+                        deadline: 'Besok',
+                        difficulty: 'Sedang',
+                        startTime: '19.00 (hari ini)',
+                        steps: [
+                            { text: 'Buka dokumen', done: false },
+                            { text: 'Tulis 3 poin', done: false },
+                            { text: 'Cari 1 sumber', done: false }
+                        ]
+                    },
+                    tasks: [
+                        {
+                            id: 'task-main',
+                            title: 'Esai Literasi Digital',
+                            deadline: 'Jumat',
+                            difficulty: 'Sedang',
+                            startTime: '19.00 (hari ini)',
+                            completed: false,
+                            steps: [
+                                { text: 'Buka dokumen', done: false },
+                                { text: 'Tulis 3 poin', done: false },
+                                { text: 'Cari 1 sumber', done: false }
+                            ]
+                        },
+                        {
+                            id: 'task-2',
+                            title: 'Rangkuman Statistika',
+                            deadline: 'Senin',
+                            difficulty: 'Sulit',
+                            startTime: '20.00 (besok)',
+                            completed: false,
+                            steps: [
+                                { text: 'Buka PDF materi', done: false },
+                                { text: 'Catat 3 rumus inti', done: false },
+                                { text: 'Kerjakan 1 contoh', done: false }
+                            ]
+                        },
+                        {
+                            id: 'task-3',
+                            title: 'Presentasi Agama',
+                            deadline: 'Rabu',
+                            difficulty: 'Mudah',
+                            startTime: '16.00 (Selasa)',
+                            completed: false,
+                            steps: [
+                                { text: 'Buka file slide', done: false },
+                                { text: 'Cek urutan poin', done: false },
+                                { text: 'Latihan 1 menit', done: false }
+                            ]
+                        },
+                        {
+                            id: 'task-4',
+                            title: 'Quiz Pengantar Bisnis',
+                            deadline: 'Selasa',
+                            difficulty: 'Mudah',
+                            startTime: '15.00 (Senin)',
+                            completed: true,
+                            steps: [
+                                { text: 'Review catatan', done: true },
+                                { text: 'Jawab soal latihan', done: true },
+                                { text: 'Submit quiz', done: true }
+                            ]
+                        }
+                    ],
+                    timer: {
+                        durationSec: 300,
+                        remainingSec: 300,
+                        running: false,
+                        endTime: null
+                    }
+                };
+            }
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return createDefaultState();
+                    const parsed = JSON.parse(raw);
+                    const fallback = createDefaultState();
+                    return {
+                        ...fallback,
+                        ...parsed,
+                        draft: { ...fallback.draft, ...(parsed.draft || {}) },
+                        timer: { ...fallback.timer, ...(parsed.timer || {}) },
+                        tasks: Array.isArray(parsed.tasks) && parsed.tasks.length ? parsed.tasks : fallback.tasks
+                    };
+                } catch {
+                    return createDefaultState();
+                }
+            }
+
+            function saveState(st) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+                } catch {
+                    // Abaikan jika storage penuh
+                }
+            }
+
+            function resetState() {
+                try {
+                    localStorage.removeItem(STORAGE_KEY);
+                } catch {
+                    // Abaikan
+                }
+                return createDefaultState();
+            }
+
+            function getActiveTask(st) {
+                return st.tasks.find(t => t.id === st.activeTaskId) || st.tasks[0] || null;
+            }
+
+            function escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            /* ==================== AUDIO & VIBRATION ==================== */
+            let audioCtx = null;
+
+            function getAudioCtx() {
+                try {
+                    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+                        const Ctx = window.AudioContext || window.webkitAudioContext;
+                        audioCtx = new Ctx();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                    return audioCtx;
+                } catch {
+                    return null;
+                }
+            }
+
+            function playTone(freq, duration, type, gainVal, delay) {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime + (delay || 0);
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(gainVal || 0.06, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            }
+
+            function feedbackClick(enabled) {
+                if (!enabled) return;
+                playTone(520, 0.06, 'sine', 0.04, 0);
+            }
+
+            function feedbackStart(enabled) {
+                if (!enabled) return;
+                playTone(440, 0.12, 'triangle', 0.06, 0);
+                playTone(660, 0.16, 'triangle', 0.06, 0.1);
+                if (navigator.vibrate) navigator.vibrate(25);
+            }
+
+            function feedbackComplete(enabled) {
+                if (!enabled) return;
+                playTone(523.25, 0.18, 'sine', 0.08, 0);
+                playTone(659.25, 0.18, 'sine', 0.08, 0.12);
+                playTone(783.99, 0.28, 'sine', 0.09, 0.24);
+                if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
+            }
+
+            function feedbackNotify(enabled) {
+                if (!enabled) return;
+                playTone(587.33, 0.12, 'sine', 0.06, 0);
+                playTone(880, 0.18, 'sine', 0.06, 0.12);
+                if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+            }
+
+            /* ==================== MASCOT SVG ==================== */
+            let mascotUid = 0;
+            const MASCOT_PALETTES = {
+                lilac: ['#cdb4ff', '#9d7bf0'],
+                sun: ['#ffdc7a', '#f6a838'],
+                peach: ['#ffc9a8', '#f79467']
+            };
+
+            function renderMascot(width, tone, mood) { return '';
+                const id = 'pal-grad-' + (++mascotUid);
+                const [colorA, colorB] = MASCOT_PALETTES[tone] || MASCOT_PALETTES.lilac;
+                let face = '<path d="M50 67q8 9 16 0M94 67q8 9 16 0M72 80q8 7 16 0"/>';
+                if (mood === 'focus') {
+                    face = '<circle cx="58" cy="68" r="4" fill="#1d1530" stroke="none"/><circle cx="102" cy="68" r="4" fill="#1d1530" stroke="none"/><path d="M74 82q6 4 12 0"/>';
+                } else if (mood === 'celebrate') {
+                    face = '<path d="M48 68q10-10 20 0M92 68q10-10 20 0M69 80q11 12 22 0"/>';
+                }
+                return `
+                <svg class="pal" width="${width}" viewBox="0 0 160 130" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="${id}" cx=".38" cy=".25" r=".85">
+                            <stop stop-color="#ffffff"/>
+                            <stop offset=".35" stop-color="${colorA}"/>
+                            <stop offset="1" stop-color="${colorB}"/>
+                        </radialGradient>
+                    </defs>
+                    <g fill="url(#${id})">
+                        <path d="M80 12c38 0 56 36 56 68 0 28-22 40-56 40S24 108 24 80c0-32 18-68 56-68z"/>
+                        <ellipse cx="25" cy="91" rx="19" ry="13" transform="rotate(-25 25 91)"/>
+                        <ellipse cx="135" cy="91" rx="19" ry="13" transform="rotate(25 135 91)"/>
+                    </g>
+                    <g fill="none" stroke="#1d1530" stroke-width="4.5" stroke-linecap="round">${face}</g>
+                </svg>`;
+            }
+
+            /* ==================== ACCURATE TIMESTAMP TIMER ==================== */
+            function formatTime(totalSeconds) {
+                const safe = Math.max(0, Math.ceil(totalSeconds));
+                const m = Math.floor(safe / 60).toString().padStart(2, '0');
+                const s = (safe % 60).toString().padStart(2, '0');
+                return `${m}:${s}`;
+            }
+
+            class AccurateTimer {
+                constructor(callbacks) {
+                    this.onTick = callbacks.onTick;
+                    this.onFinish = callbacks.onFinish;
+                    this.intervalId = null;
+                    this.stateRef = null;
+                }
+                bind(st) {
+                    this.stateRef = st;
+                    this.syncFromClock();
+                    if (st.timer.running) this.startLoop();
+                }
+                syncFromClock() {
+                    if (!this.stateRef) return;
+                    const t = this.stateRef.timer;
+                    if (!t.running || !t.endTime) return;
+                    const remainingSec = Math.max(0, (t.endTime - Date.now()) / 1000);
+                    t.remainingSec = remainingSec;
+                    if (this.onTick) this.onTick(t.remainingSec, t.durationSec);
+                    if (remainingSec <= 0) {
+                        t.running = false;
+                        t.endTime = null;
+                        t.remainingSec = 0;
+                        this.stopLoop();
+                        if (this.onFinish) this.onFinish();
+                    }
+                }
+                start(st) {
+                    this.stateRef = st;
+                    const t = st.timer;
+                    if (t.remainingSec <= 0) t.remainingSec = t.durationSec;
+                    t.running = true;
+                    t.endTime = Date.now() + t.remainingSec * 1000;
+                    this.startLoop();
+                }
+                pause(st) {
+                    this.stateRef = st;
+                    this.syncFromClock();
+                    st.timer.running = false;
+                    st.timer.endTime = null;
+                    this.stopLoop();
+                }
+                reset(st, durationSec) {
+                    this.stateRef = st;
+                    this.stopLoop();
+                    st.timer.durationSec = durationSec || 300;
+                    st.timer.remainingSec = durationSec || 300;
+                    st.timer.running = false;
+                    st.timer.endTime = null;
+                    if (this.onTick) this.onTick(st.timer.remainingSec, st.timer.durationSec);
+                }
+                startLoop() {
+                    this.stopLoop();
+                    this.intervalId = setInterval(() => this.syncFromClock(), 250);
+                }
+                stopLoop() {
+                    if (this.intervalId) {
+                        clearInterval(this.intervalId);
+                        this.intervalId = null;
+                    }
+                }
+            }
+
+            /* ==================== SCREEN RENDERER ==================== */
+            function diffBadge(diff) {
+                if (diff === 'Mudah') return 'bg-emerald-100/70 text-emerald-800 border-white/80';
+                if (diff === 'Sulit') return 'bg-rose-100/70 text-rose-800 border-white/80';
+                return 'bg-amber-100/70 text-amber-800 border-white/80';
+            }
+
+            function getScreenHTML(st, screenId, isInteractive) {
+                const attr = (action) => (isInteractive ? action : '');
+                const activeTask = getActiveTask(st);
+
+                switch (screenId) {
+                    case 0:
+                        return `
+                        <div class="app-screen justify-between phone-scroll">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-1 rounded-full bg-white/55 backdrop-blur-md text-lilac-deep text-[10px] font-bold border border-white/80">Selamat datang</span>
+                                <button type="button" ${attr('data-action="skip-onboarding"')} class="text-[11px] font-semibold text-slate-600 hover:text-ink">Lewati</button>
+                            </div>
+                            <div class="text-center my-2">
+                                <div class="halo">${renderMascot(isInteractive ? 150 : 112, 'lilac', 'idle')}</div>
+                                <h2 class="screen-headline ${isInteractive ? 'screen-headline-lg' : 'screen-headline-sm'} mt-3">Mulai dulu,<br>selesai belakangan.</h2>
+                                <p class="text-xs text-slate-700 mt-2 leading-relaxed px-2">Pecah tugas besar jadi 3 langkah kecil dan jalankan cukup <strong>5 menit</strong>.</p>
+                            </div>
+                            <div class="pastel-card glass-edge p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-ink">🔊 Efek suara &amp; getar</span>
+                                    <button type="button" ${attr('data-action="toggle-sound"')} class="px-3 py-1 rounded-full text-[11px] font-bold ${st.soundEnabled ? 'bg-ink text-white' : 'bg-white/60 text-slate-600 border border-white'}">
+                                        ${st.soundEnabled ? 'Aktif' : 'Mati'}
+                                    </button>
+                                </div>
+                                <p class="text-[10px] text-slate-600 leading-relaxed">Memberi tanda lembut saat sesi fokus dimulai atau selesai. Bisa diubah kapan saja.</p>
+                            </div>
+                            <button type="button" ${attr('data-action="finish-onboarding"')} class="pill-primary w-full py-3.5 text-xs sm:text-sm mt-3">
+                                Oke, Ayo Mulai →
+                            </button>
+                        </div>`;
+
+                    case 1:
+                        return `
+                        <div class="app-screen justify-between phone-scroll">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <span class="px-2.5 py-1 rounded-full bg-white/55 backdrop-blur-md text-lilac-deep text-[10px] font-bold border border-white/80">Aturan 5 Menit</span>
+                                    <span class="text-[11px] font-semibold text-slate-600">Hari ini</span>
+                                </div>
+                                <h2 class="screen-headline ${isInteractive ? 'screen-headline-lg' : 'screen-headline-md'}">Halo!<br>Siap mulai pelan?</h2>
+                                <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">Nggak perlu langsung selesai. Cukup mulai 5 menit.</p>
+                            </div>
+                            <div class="flex flex-col items-center my-3">
+                                <div class="halo">${renderMascot(isInteractive ? 170 : 124, 'lilac', 'idle')}</div>
+                                <p class="text-[11px] font-semibold text-slate-700 mt-3 mb-2">Mulai cepat dari:</p>
+                                <div class="flex gap-1.5 flex-wrap justify-center">
+                                    ${['Esai', 'Slide', 'Bacaan'].map(chip => `
+                                        <button type="button" ${attr(`data-action="quick-start" data-value="${chip}"`)} class="pastel-card px-3.5 py-1.5 rounded-full text-[11px] font-bold text-ink hover:bg-white/75 transition">
+                                            ${chip}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <button type="button" ${attr('data-action="new-task"')} class="pill-primary w-full py-3.5 text-xs sm:text-sm">
+                                    Tambah Tugas Pertama
+                                </button>
+                                <button type="button" ${attr('data-action="go-screen" data-screen="4"')} class="pill-secondary w-full py-2.5 text-xs">
+                                    Lihat Daftar Tugas (${st.tasks.length})
+                                </button>
+                            </div>
+                        </div>`;
+
+                    case 2: {
+                        const deadlines = ['Hari ini', 'Besok'];
+                        const diffs = ['Mudah', 'Sedang', 'Sulit'];
+                        const isEditing = Boolean(st.editingTaskId);
+                        return `
+                        <div class="app-screen justify-between phone-scroll">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-[11px] font-bold text-lilac-deep">Langkah 1 / 2</span>
+                                    <div class="flex gap-1">
+                                        <div class="w-6 h-1.5 rounded-full bg-ink"></div>
+                                        <div class="w-6 h-1.5 rounded-full bg-white/70"></div>
+                                    </div>
+                                </div>
+                                <h2 class="screen-headline ${isInteractive ? 'screen-headline-md' : 'screen-headline-sm'} mb-4">${isEditing ? 'Edit tugas' : 'Tambah tugas'}</h2>
+                                <div class="mb-4">
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Nama tugas</label>
+                                    <input type="text" id="input-task-title" value="${escapeHtml(st.draft.title)}" ${isInteractive ? '' : 'readonly'}
+                                        placeholder="Contoh: Esai Literasi Digital"
+                                        class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-purple-300">
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Deadline</label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        ${deadlines.map(dl => `
+                                            <button type="button" ${attr(`data-action="set-deadline" data-value="${dl}"`)}
+                                                class="py-2 rounded-full text-xs font-bold border transition ${st.draft.deadline === dl ? 'bg-ink text-white border-transparent shadow-md' : 'bg-white/55 text-slate-700 border-white/80'}">
+                                                ${dl}
+                                            </button>
+                                        `).join('')}
+                                        <label class="col-span-2 flex items-center justify-between gap-2 px-4 py-2 rounded-full border text-xs font-bold ${deadlines.includes(st.draft.deadline) ? 'bg-white/55 text-slate-700 border-white/80' : 'bg-ink text-white border-transparent shadow-md'}">
+                                            <span>${deadlines.includes(st.draft.deadline) ? 'Pilih tanggal' : escapeHtml(st.draft.deadline)}</span>
+                                            <input type="date" data-deadline-date ${isInteractive ? '' : 'disabled'} min="${new Date().toLocaleDateString('en-CA')}" class="rounded-lg px-2 py-0.5 text-ink bg-white">
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Tingkat beban</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        ${diffs.map(df => `
+                                            <button type="button" ${attr(`data-action="set-difficulty" data-value="${df}"`)}
+                                                class="py-2 rounded-full text-[11px] font-bold border transition ${st.draft.difficulty === df ? 'bg-ink text-white border-transparent shadow-md' : 'bg-white/55 text-slate-700 border-white/80'}">
+                                                ${df}
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 mt-2">
+                                <button type="button" ${attr('data-action="go-screen" data-screen="4"')} class="pill-secondary px-4 py-3 text-xs">Batal</button>
+                                <button type="button" ${attr('data-action="go-screen" data-screen="3"')} class="pill-primary flex-1 py-3 text-xs">Lanjut Pecah →</button>
+                            </div>
+                        </div>`;
+                    }
+
+                    case 3:
+                        return `
+                        <div class="app-screen justify-between phone-scroll">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-[11px] font-bold text-lilac-deep">Langkah 2 / 2</span>
+                                    <div class="flex gap-1">
+                                        <div class="w-6 h-1.5 rounded-full bg-ink"></div>
+                                        <div class="w-6 h-1.5 rounded-full bg-ink"></div>
+                                    </div>
+                                </div>
+                                <h2 class="screen-headline ${isInteractive ? 'screen-headline-md' : 'screen-headline-sm'}">Pecah jadi 3 langkah kecil</h2>
+                                <p class="text-[11px] text-slate-700 mt-0.5 mb-3">Buat semudah mungkin untuk dimulai.</p>
+                                <div class="flex items-center gap-1.5 mb-3 overflow-x-auto pb-1">
+                                    ${Object.keys(STEP_TEMPLATES).map(t => `
+                                        <button type="button" ${attr(`data-action="apply-template" data-value="${t}"`)} class="px-2.5 py-1 rounded-full bg-white/60 border border-white/85 text-lilac-deep text-[10px] font-bold whitespace-nowrap shadow-sm">
+                                            + ${t}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                                <div class="space-y-2 mb-3.5">
+                                    ${st.draft.steps.map((stepObj, idx) => `
+                                        <div class="pastel-card glass-edge flex items-center gap-2 px-3 py-2">
+                                            <span class="w-5 h-5 rounded-full bg-lilac-soft text-lilac-deep text-[10px] font-extrabold flex items-center justify-center flex-shrink-0 border border-white/80">${idx + 1}</span>
+                                            <input type="text" data-step-input="${idx}" value="${escapeHtml(stepObj.text)}" ${isInteractive ? '' : 'readonly'}
+                                                class="w-full text-xs font-semibold text-ink bg-transparent focus:outline-none">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Jam mulai &amp; pengingat</label>
+                                    <div class="pastel-card glass-edge flex items-center gap-2 px-3 py-2">
+                                        <span class="text-sm">⏰</span>
+                                        <input type="text" id="input-start-time" value="${escapeHtml(st.draft.startTime)}" ${isInteractive ? '' : 'readonly'}
+                                            class="w-full text-xs font-semibold text-ink bg-transparent focus:outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 mt-3">
+                                <button type="button" ${attr('data-action="go-screen" data-screen="2"')} class="pill-secondary px-4 py-3 text-xs">← Kembali</button>
+                                <button type="button" ${attr('data-action="save-task"')} class="pill-primary flex-1 py-3 text-xs">Simpan Tugas</button>
+                            </div>
+                        </div>`;
+
+                    case 4: {
+                        const filters = ['Semua', 'Mudah', 'Sedang', 'Sulit', 'Selesai'];
+                        const completedCount = st.tasks.filter(t => t.completed).length;
+                        const visibleTasks = st.tasks.filter(t => {
+                            if (st.activeFilter === 'Selesai') return t.completed;
+                            if (st.activeFilter === 'Semua') return true;
+                            return !t.completed && t.difficulty === st.activeFilter;
+                        });
+                        const hero = activeTask && !activeTask.completed && st.activeFilter !== 'Selesai' ? activeTask : null;
+
+                        return `
+                        <div class="app-screen phone-scroll">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <h2 class="screen-headline ${isInteractive ? 'screen-headline-md' : 'screen-headline-sm'}">Kerjakan ini dulu</h2>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-full bg-white/65 backdrop-blur-md border border-white/85 text-[10px] font-bold text-orange-600 shadow-sm">🔥 ${st.streakDays} hr</span>
+                                    <button type="button" ${attr('data-action="new-task"')} class="w-7 h-7 rounded-full bg-ink text-white text-sm font-bold flex items-center justify-center shadow-md" title="Tambah tugas baru">+</button>
+                                </div>
+                            </div>
+                            <div class="pastel-card glass-edge px-3 py-1 flex items-center justify-between mb-3">
+                                <span class="text-[11px] font-semibold text-ink">Jeda kecil tetap berarti.</span>
+                                <div style="width:58px">${renderMascot(56, 'peach', 'idle')}</div>
+                            </div>
+                            <div class="flex gap-1.5 mb-3 overflow-x-auto pb-1">
+                                ${filters.map(f => {
+                                    const active = st.activeFilter === f;
+                                    return `<button type="button" ${attr(`data-action="set-filter" data-value="${f}"`)}
+                                        class="px-2.5 py-1 rounded-full text-[10px] font-bold border transition whitespace-nowrap flex items-center gap-1 ${active ? 'bg-ink text-white border-transparent shadow-sm' : 'bg-white/55 text-slate-700 border-white/80'}">
+                                        <span>${f}</span>
+                                        ${f === 'Selesai' ? `<span class="opacity-80">${completedCount}</span>` : ''}
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                            ${hero ? `
+                            <div class="hero-card glass-edge p-3.5 mb-3.5" data-hero-card="true">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-[10px] font-bold text-ink/75">Deadline ${escapeHtml(hero.deadline)} • ${escapeHtml(hero.difficulty)}</span>
+                                    <div class="flex gap-1">
+                                        <button type="button" ${attr(`data-action="edit-task" data-id="${hero.id}"`)} class="px-2 py-0.5 rounded-full bg-white/55 border border-white/75 text-[9px] font-bold text-ink hover:bg-white/85">Edit</button>
+                                        <button type="button" ${attr(`data-action="delete-task" data-id="${hero.id}"`)} class="px-2 py-0.5 rounded-full bg-white/55 border border-white/75 text-[9px] font-bold text-rose-700 hover:bg-white/85">Hapus</button>
+                                    </div>
+                                </div>
+                                <h3 class="hero-headline ${isInteractive ? 'text-xl' : 'text-base'} text-ink mb-1">${escapeHtml(hero.title)}</h3>
+                                <p class="text-[11px] font-semibold text-ink/75 mb-3">${hero.steps.length} langkah • 1 sesi (5 mnt)</p>
+                                <div class="flex gap-2">
+                                    <button type="button" ${attr(`data-action="start-task" data-id="${hero.id}"`)} class="pill-primary flex-1 py-2.5 text-xs">
+                                        Mulai 5 Menit ▶
+                                    </button>
+                                    <button type="button" ${attr(`data-action="toggle-complete" data-id="${hero.id}"`)} class="px-3.5 py-2.5 rounded-full bg-white/70 hover:bg-white border border-white/85 text-emerald-700 font-bold text-xs shadow-sm">
+                                        ✓
+                                    </button>
+                                </div>
+                            </div>
+                            ` : ''}
+                            <div class="flex-1 space-y-2 pb-2">
+                                <h4 class="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">
+                                    ${st.activeFilter === 'Selesai' ? 'Riwayat Selesai' : 'Daftar tugas'}
+                                </h4>
+                                ${visibleTasks.length ? visibleTasks.map(t => `
+                                    <div class="pastel-card p-3 flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <button type="button" ${attr(`data-action="toggle-complete" data-id="${t.id}"`)}
+                                                class="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 border text-[10px] font-bold transition ${t.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 bg-white/75'}">
+                                                ${t.completed ? '✓' : ''}
+                                            </button>
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold truncate ${t.completed ? 'line-through text-slate-400' : 'text-ink'}">${escapeHtml(t.title)}</div>
+                                                <div class="text-[10px] text-slate-600 mt-0.5">Deadline ${escapeHtml(t.deadline)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-1 flex-shrink-0">
+                                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold border ${diffBadge(t.difficulty)}">${t.difficulty}</span>
+                                            <button type="button" ${attr(`data-action="edit-task" data-id="${t.id}"`)} class="p-1 text-[11px] text-slate-600 hover:text-ink" title="Edit">Edit</button>
+                                            <button type="button" ${attr(`data-action="delete-task" data-id="${t.id}"`)} class="p-1 text-[11px] text-rose-500 hover:text-rose-700" title="Hapus">Hapus</button>
+                                        </div>
+                                    </div>
+                                `).join('') : `
+                                    <div class="pastel-card p-4 text-center text-[11px] text-slate-600 border-dashed">
+                                        Tidak ada tugas di filter ini.
+                                    </div>
+                                `}
+                            </div>
+                        </div>`;
+                    }
+
+                    case 5: {
+                        const isMalam = false, wpClass = 'wallpaper-aurora', topTextClass = 'text-ink', subTextClass = 'text-ink/75', clockShadowClass = 'clock-shadow-light';
+                        const firstStep = (activeTask && activeTask.steps && activeTask.steps[0] && activeTask.steps[0].text) || 'buka dokumen';
+                        const taskTitle = (activeTask && activeTask.title) || 'Esai Literasi Digital';
+
+                        return `
+                        <div class="app-screen justify-between ${wpClass}">
+                            <div class="text-center mt-4">
+                                <p class="${isInteractive ? 'text-lg' : 'text-sm'} font-semibold ${subTextClass}">Sabtu, 26 Des</p>
+                                <div class="display-metric leading-none ${topTextClass} ${clockShadowClass} mt-1" style="font-size:${isInteractive ? 104 : 76}px !important;letter-spacing:-.04em">19.00</div>
+                                </div>
+
+                            <!-- LIGHT GLASS NOTIFICATION CARD -->
+                            <div class="light-glass-card glass-edge p-4 my-auto">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-5 h-5 rounded-md bg-ink text-white flex items-center justify-center font-extrabold text-[10px] shadow-sm">A</div>
+                                        <span class="text-[10px] font-bold text-ink">Awalin</span>
+                                    </div>
+                                    <span class="text-[10px] font-semibold text-ink/60">Sekarang</span>
+                                </div>
+                                <h3 class="text-base font-extrabold text-ink leading-snug mb-1">Waktunya ${escapeHtml(firstStep.toLowerCase())}</h3>
+                                <p class="text-[11px] font-medium text-ink/75 leading-relaxed">${escapeHtml(taskTitle)}: cukup 5 menit dulu, nggak wajib beres.</p>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <button type="button" ${attr('data-action="go-screen" data-screen="6"')} class="light-glass-pill-primary w-full py-3 rounded-full font-extrabold text-xs sm:text-sm active:scale-95 transition">
+                                    Mulai Sekarang
+                                </button>
+                                <button type="button" ${attr('data-action="snooze"')} class="light-glass-pill-secondary w-full py-2.5 rounded-full font-bold text-xs ${isMalam ? 'text-white' : 'text-ink'}">
+                                    Tunda 10 Menit
+                                </button>
+                            </div>
+                        </div>`;
+                    }
+
+                    case 6: {
+                        const steps = (activeTask && activeTask.steps) || [];
+                        const radius = 52;
+                        const circumference = 2 * Math.PI * radius;
+                        const progress = Math.max(0, Math.min(1, st.timer.remainingSec / st.timer.durationSec));
+                        const dashOffset = circumference * (1 - progress);
+                        const ringSize = isInteractive ? 236 : 164;
+
+                        return `
+                        <div class="app-screen focus-screen phone-scroll">
+                            <div class="flex items-center justify-between">
+                                <button type="button" ${attr('data-action="go-screen" data-screen="4"')} class="w-8 h-8 rounded-full bg-white/65 backdrop-blur-md border border-white/85 flex items-center justify-center text-ink font-bold text-sm shadow-sm" aria-label="Kembali">←</button>
+                                <h2 class="screen-headline text-base">Ruang fokus</h2>
+                                <button type="button" ${attr('data-action="reset-timer"')} class="w-8 h-8 rounded-full bg-white/65 backdrop-blur-md border border-white/85 flex items-center justify-center text-slate-700 text-xs font-bold shadow-sm" title="Reset Timer">↺</button>
+                            </div>
+                            <div class="text-center my-1">
+                                <span class="px-3 py-1 rounded-full text-[10px] font-bold bg-white/55 backdrop-blur-md border border-white/80 text-lilac-deep">
+                                    ${escapeHtml((activeTask && activeTask.title) || 'Sesi 5 menit')}
+                                </span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="relative flex items-center justify-center focus-dial " style="width:${ringSize}px;height:${ringSize}px">
+                                    <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                                        <defs>
+                                            <linearGradient id="ringGrad-${isInteractive ? 'main' : 'mini'}" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#8b5cf6"/>
+                                                <stop offset="55%" stop-color="#ec4899"/>
+                                                <stop offset="100%" stop-color="#fb923c"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <circle cx="60" cy="60" r="43" fill="#fff" style="filter:drop-shadow(0 0 5px rgba(102,122,255,.22))"/>
+                                        <circle cx="60" cy="60" r="40" fill="none" stroke="#c3c6da" stroke-width="3" pathLength="60" stroke-dasharray=".12 .88" stroke-dashoffset=".06"/>
+                                        <g transform="rotate(90 60 60)" font-size="6.5" font-weight="700" fill="#17134a" text-anchor="middle"><text x="60" y="30.3">12</text><text x="92" y="62.3">3</text><text x="60" y="94.3">6</text><text x="28" y="62.3">9</text></g>
+                                        <circle cx="60" cy="60" r="${radius}" stroke="#eceefa" stroke-width="7" fill="none"/>
+                                        <circle id="${isInteractive ? 'timer-ring' : ''}" cx="60" cy="60" r="${radius}" stroke="#667aff" stroke-width="7" stroke-linecap="round" fill="none"
+                                            stroke-dasharray="${circumference}" stroke-dashoffset="${-dashOffset}" style="transition: stroke-dashoffset 0.25s linear"/>
+                                        <circle cx="112" cy="60" r="4.5" fill="#fff" stroke="#667aff" stroke-width="2"/>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                        <span id="${isInteractive ? 'timer-display' : ''}" class="display-metric text-ink ${isInteractive ? 'text-2xl' : 'text-base'}">${formatTime(st.timer.remainingSec)}</span>
+                                        <span class="text-[11px] font-semibold text-slate-600">menit tersisa</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="pastel-card glass-edge p-3 space-y-1">
+                                ${steps.map((s, idx) => `
+                                    <button type="button" ${attr(`data-action="toggle-step" data-index="${idx}"`)}
+                                        class="w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold transition ${s.done ? 'step-done text-slate-400' : 'text-ink hover:bg-white/60'}">
+                                        <span class="step-box ${s.done ? 'on' : ''}" aria-hidden="true">${s.done ? '✓' : ''}</span>
+                                        <span class="truncate">${escapeHtml(s.text)}</span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" ${attr('data-action="toggle-timer"')} class="pill-primary flex-1 py-3 text-xs">
+                                    ${st.timer.running ? '❚❚ Jeda' : '▶ Mulai'}
+                                </button>
+                                <button type="button" ${attr('data-action="finish-session"')} class="pill-secondary flex-1 py-3 text-xs">
+                                    Akhiri sesi
+                                </button>
+                            </div>
+                        </div>`;
+                    }
+
+                    case 7: {
+                        const steps = (activeTask && activeTask.steps) || [];
+                        const doneCount = steps.filter(s => s.done).length;
+                        return `
+                        <div class="app-screen justify-between phone-scroll">
+                            <div class="text-center mt-2">
+                                <div class="halo">${renderMascot(isInteractive ? 124 : 92, 'sun', 'celebrate')}</div>
+                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100/80 border border-white/80 text-amber-800 text-[10px] font-extrabold mt-2">
+                                    ${doneCount} / ${steps.length} Langkah
+                                </span>
+                                <h2 class="screen-headline ${isInteractive ? 'screen-headline-md' : 'screen-headline-sm'} mt-1.5">Sesi selesai! Keren!</h2>
+                                <p class="text-[11px] text-slate-700 mt-0.5 leading-relaxed">Kamu sudah melewati bagian tersulit, yaitu memulai.</p>
+                            </div>
+                            <div class="space-y-2 my-3">
+                                ${steps.map(stepObj => `
+                                    <div class="pastel-card glass-edge flex items-center justify-between px-3 py-2.5">
+                                        <span class="text-xs font-bold text-ink truncate pr-2">${escapeHtml(stepObj.text)}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-100/75 text-emerald-800 border border-white/80 text-[10px] font-bold flex-shrink-0">Selesai</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="space-y-2">
+                                <button type="button" ${attr('data-action="complete-and-home"')} class="w-full py-3 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition">
+                                    ✓ Tandai Tugas Selesai
+                                </button>
+                                <button type="button" ${attr('data-action="continue-session"')} class="pill-primary w-full py-3 text-xs">
+                                    Lanjut 5 Menit Lagi
+                                </button>
+                                <button type="button" ${attr('data-action="go-screen" data-screen="4"')} class="pill-secondary w-full py-2.5 text-xs">
+                                    Istirahat &amp; Simpan
+                                </button>
+                            </div>
+                        </div>`;
+                    }
+                }
+            }
+
+            /* ==================== APP CONTROLLER ==================== */
+            let state = loadState();
+            let toastTimeout = null;
+            let modalResolver = null;
+            let isTransitioning = false;
+
+            const viewBoard = document.getElementById('view-board');
+            const viewInteractive = document.getElementById('view-interactive');
+            const boardGrid = document.getElementById('board-grid');
+            const btnBoard = document.getElementById('btn-mode-board');
+            const btnInter = document.getElementById('btn-mode-interactive');
+            const btnSound = document.getElementById('btn-toggle-sound');
+            const btnReset = document.getElementById('btn-reset-demo');
+            const mount = document.getElementById('interactive-screen-mount');
+            const phoneShell = document.getElementById('interactive-phone-shell');
+            const tiltStage = document.getElementById('phone-tilt-stage');
+            const statusBar = document.getElementById('interactive-status-bar');
+            const homeBar = document.getElementById('interactive-home-bar');
+            const badge = document.getElementById('current-step-badge');
+            const jumpList = document.getElementById('quick-jump-list');
+            const toastEl = document.getElementById('app-toast');
+            const toastText = document.getElementById('app-toast-text');
+
+            /* ==================== REALTIME POINTER TILT & SPECULAR ==================== */
+            const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!prefersReducedMotion && tiltStage && phoneShell) {
+                tiltStage.addEventListener('pointermove', (e) => {
+                    if (e.pointerType === 'touch') return;
+                    const rect = phoneShell.getBoundingClientRect();
+                    const px = (e.clientX - rect.left) / rect.width;
+                    const py = (e.clientY - rect.top) / rect.height;
+                    const rx = (0.5 - py) * 5;
+                    const ry = (px - 0.5) * 6;
+                    phoneShell.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+                    phoneShell.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+
+                    const heroCard = mount.querySelector('[data-hero-card]');
+                    if (heroCard) {
+                        const hRect = heroCard.getBoundingClientRect();
+                        heroCard.style.setProperty('--mx', `${(e.clientX - hRect.left).toFixed(1)}px`);
+                        heroCard.style.setProperty('--my', `${(e.clientY - hRect.top).toFixed(1)}px`);
+                    }
+                });
+                tiltStage.addEventListener('pointerleave', () => {
+                    phoneShell.style.setProperty('--rx', '0deg');
+                    phoneShell.style.setProperty('--ry', '0deg');
+                });
+            }
+
+            const timer = new AccurateTimer({
+                onTick: (remainingSec, durationSec) => updateTimerDOM(remainingSec, durationSec),
+                onFinish: () => {
+                    saveState(state);
+                    feedbackComplete(state.soundEnabled);
+                    showToast('5 menit selesai! 🎉');
+                    finishSession();
+                }
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && state.timer.running) {
+                    timer.syncFromClock();
+                    saveState(state);
+                }
+            });
+
+            function updateClock() {
+                const el = document.getElementById('live-clock');
+                if (!el) return;
+                const now = new Date();
+                el.textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+            }
+            updateClock();
+            setInterval(updateClock, 15000);
+
+            function showToast(msg) {
+                if (!toastEl || !toastText) return;
+                toastText.textContent = msg;
+                toastEl.classList.remove('opacity-0', 'pointer-events-none');
+                if (toastTimeout) clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastEl.classList.add('opacity-0', 'pointer-events-none');
+                }, 2600);
+            }
+
+            function confirmDialog(title, message) {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-message').textContent = message;
+                modal.classList.remove('hidden');
+                return new Promise((resolve) => { modalResolver = resolve; });
+            }
+
+            document.getElementById('modal-cancel').addEventListener('click', () => {
+                document.getElementById('confirm-modal').classList.add('hidden');
+                if (modalResolver) modalResolver(false);
+            });
+            document.getElementById('modal-confirm').addEventListener('click', () => {
+                document.getElementById('confirm-modal').classList.add('hidden');
+                if (modalResolver) modalResolver(true);
+            });
+
+            function spawnConfetti() { return '';
+                const colors = ['#b79bf5', '#ffd166', '#f7a27a', '#8fdc9a', '#7dd3fc'];
+                for (let i = 0; i < 40; i++) {
+                    const c = document.createElement('i');
+                    c.className = 'confetti';
+                    c.style.left = (Math.random() * 100) + '%';
+                    c.style.background = colors[i % colors.length];
+                    c.style.animationDelay = (Math.random() * 0.45) + 's';
+                    document.body.append(c);
+                    setTimeout(() => c.remove(), 2900);
+                }
+            }
+
+            function updateSoundUI() {
+                const icon = document.getElementById('sound-icon');
+                const label = document.getElementById('sound-label');
+                if (icon) icon.textContent = state.soundEnabled ? '🔊' : '🔇';
+                if (label) label.textContent = state.soundEnabled ? 'Suara On' : 'Suara Off';
+            }
+
+            function updateTimerDOM(remainingSec, durationSec) {
+                const display = document.getElementById('timer-display');
+                const ring = document.getElementById('timer-ring');
+                if (display) display.textContent = formatTime(remainingSec);
+                if (ring) {
+                    const circumference = 2 * Math.PI * 52;
+                    const progress = Math.max(0, Math.min(1, remainingSec / durationSec));
+                    ring.setAttribute('stroke-dashoffset', -circumference * (1 - progress));
+                }
+            }
+
+            function renderBoard() {
+                if (!boardGrid) return;
+                boardGrid.innerHTML = SCREEN_META.map(meta => `
+                    <div class="flex flex-col items-center group cursor-pointer" data-board-open="${meta.id}">
+                        <div class="flex items-center justify-between w-[280px] mb-2.5 px-1">
+                            <span class="text-xs font-bold text-ink group-hover:text-lilac-deep transition">${meta.label}</span>
+                            <span class="text-[10px] font-bold text-slate-600 group-hover:text-lilac-deep opacity-0 group-hover:opacity-100 transition">Coba →</span>
+                        </div>
+                        <p class="purpose w-[280px] mb-2 px-1">${PURPOSE[meta.id][0]}<br><b>Aksi:</b> ${PURPOSE[meta.id][1]}</p>
+                        <div class="phone-frame phone-frame-mini shadow-phone">
+                            <div class="screen-backdrop-orbs" aria-hidden="true">
+                                <div class="inner-orb inner-orb-a"></div>
+                                <div class="inner-orb inner-orb-b"></div>
+                                <div class="inner-orb inner-orb-c"></div>
+                            </div>
+                            <div class="notch"></div>
+                            ${getScreenHTML(state, meta.id, false)}
+                            <div class="relative z-10 ${meta.id === 5 ? 'bg-white/20 backdrop-blur-sm pt-1 pb-1.5' : ''}">
+                                <div class="home-indicator ${meta.id === 5 && state.wallpaperTheme === 'malam' ? '!bg-white/45 !my-0' : '!my-0'}"></div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            function renderInteractive(animate) {
+                if (!mount) return;
+                const screenId = state.currentScreen;
+                mount.innerHTML = getScreenHTML(state, screenId, true);
+                document.getElementById('screen-help').innerHTML = `<b>Fungsi layar:</b> ${PURPOSE[screenId][0]}<br><b>Yang dilakukan:</b> ${PURPOSE[screenId][1]}`;
+
+                const isLock = screenId === 5;
+                const isMalamLock = isLock && state.wallpaperTheme === 'malam';
+                if (statusBar) statusBar.style.color = isMalamLock ? '#ffffff' : '#14121d';
+                if (homeBar) homeBar.style.background = isMalamLock ? 'rgba(255,255,255,0.45)' : 'rgba(20,18,29,0.22)';
+                if (badge) badge.textContent = `${screenId} / 7`;
+
+                if (jumpList) {
+                    jumpList.innerHTML = SCREEN_META.map(m => `
+                        <button type="button" data-jump="${m.id}" class="px-3 py-2 rounded-full text-left text-xs font-bold transition ${screenId === m.id ? 'bg-ink text-white shadow-md' : 'text-slate-700 hover:bg-white/60'}">
+                            ${m.label}
+                        </button>
+                    `).join('');
+                }
+
+                if (animate && mount.firstElementChild) {
+                    mount.firstElementChild.classList.add('screen-enter');
+                    const kids = [...mount.firstElementChild.children].slice(0, 6);
+                    kids.forEach((el, idx) => {
+                        el.classList.add('pop-item');
+                        el.style.animationDelay = (idx * 55) + 'ms';
+                    });
+                }
+
+                if (screenId === 6) {
+                    updateTimerDOM(state.timer.remainingSec, state.timer.durationSec);
+                }
+                bindDraftInputs();
+            }
+
+            function goToScreen(screenId, opts) {
+                const options = opts || {};
+                if (isTransitioning && !options.force) return;
+                const target = Number(screenId);
+                if (target === state.currentScreen && !options.force) return;
+
+                if (state.currentScreen === 6 && target !== 6 && state.timer.running) {
+                    timer.pause(state);
+                }
+
+                const switchNow = () => {
+                    state.currentScreen = target;
+                    saveState(state);
+                    renderInteractive(true);
+                    if (target === 5) feedbackNotify(state.soundEnabled);
+                    if (target === 7) spawnConfetti();
+                    isTransitioning = false;
+                };
+
+                if (options.instant || !mount || !mount.firstElementChild) {
+                    switchNow();
+                    return;
+                }
+
+                isTransitioning = true;
+                mount.firstElementChild.classList.add('screen-exit');
+                setTimeout(switchNow, 170);
+            }
+
+            function switchMode(mode) {
+                state.mode = mode;
+                saveState(state);
+                if (mode === 'board') {
+                    if (state.timer.running) timer.pause(state);
+                    viewBoard.classList.remove('hidden');
+                    viewInteractive.classList.add('hidden');
+                    btnBoard.classList.add('mode-btn-active');
+                    btnInter.classList.remove('mode-btn-active');
+                    renderBoard();
+                } else {
+                    viewBoard.classList.add('hidden');
+                    viewInteractive.classList.remove('hidden');
+                    btnInter.classList.add('mode-btn-active');
+                    btnBoard.classList.remove('mode-btn-active');
+                    renderInteractive(true);
+                }
+            }
+
+            function bindDraftInputs() {
+                const titleInput = document.getElementById('input-task-title');
+                if (titleInput) {
+                    titleInput.addEventListener('input', (e) => {
+                        state.draft.title = e.target.value;
+                        saveState(state);
+                    });
+                }
+                const startInput = document.getElementById('input-start-time');
+                if (startInput) {
+                    startInput.addEventListener('input', (e) => {
+                        state.draft.startTime = e.target.value;
+                        saveState(state);
+                    });
+                }
+                document.querySelectorAll('[data-step-input]').forEach(inp => {
+                    inp.addEventListener('input', (e) => {
+                        const idx = Number(e.target.dataset.stepInput);
+                        if (state.draft.steps[idx]) {
+                            state.draft.steps[idx].text = e.target.value;
+                            saveState(state);
+                        }
+                    });
+                });
+            }
+
+            function openNewTaskDraft(presetTitle) {
+                state.editingTaskId = null;
+                const tpl = STEP_TEMPLATES[presetTitle] || ['Buka dokumen', 'Kerjakan 1 bagian kecil', 'Catat progres'];
+                state.draft = {
+                    title: presetTitle ? `${presetTitle} Kuliah` : '',
+                    deadline: 'Besok',
+                    difficulty: 'Sedang',
+                    startTime: '19.00 (hari ini)',
+                    steps: tpl.map(t => ({ text: t, done: false }))
+                };
+                saveState(state);
+                goToScreen(2);
+            }
+
+            function finishSession() {
+                const task = getActiveTask(state);
+                if (task) task.steps = task.steps.map(s => ({ text: s.text, done: true }));
+                timer.pause(state);
+                saveState(state);
+                goToScreen(7);
+            }
+
+            mount.addEventListener('change', (e) => {
+                if (!e.target.matches('[data-deadline-date]') || !e.target.value) return;
+                state.draft.deadline = new Date(e.target.value + 'T00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+                saveState(state);
+                renderInteractive(false);
+            });
+
+            mount.addEventListener('click', async (e) => {
+                const btn = e.target.closest('[data-action]');
+                if (!btn) return;
+                const action = btn.dataset.action;
+
+                switch (action) {
+                    case 'skip-onboarding':
+                    case 'finish-onboarding':
+                        feedbackClick(state.soundEnabled);
+                        state.onboardingDone = true;
+                        saveState(state);
+                        goToScreen(1);
+                        break;
+
+                    case 'toggle-sound':
+                        state.soundEnabled = !state.soundEnabled;
+                        updateSoundUI();
+                        saveState(state);
+                        if (state.soundEnabled) feedbackClick(true);
+                        renderInteractive(false);
+                        break;
+
+                    case 'quick-start':
+                        feedbackClick(state.soundEnabled);
+                        openNewTaskDraft(btn.dataset.value);
+                        break;
+
+                    case 'new-task':
+                        feedbackClick(state.soundEnabled);
+                        openNewTaskDraft('');
+                        break;
+
+                    case 'go-screen':
+                        feedbackClick(state.soundEnabled);
+                        goToScreen(Number(btn.dataset.screen));
+                        break;
+
+                    case 'set-deadline':
+                        state.draft.deadline = btn.dataset.value;
+                        saveState(state);
+                        renderInteractive(false);
+                        break;
+
+                    case 'set-difficulty':
+                        state.draft.difficulty = btn.dataset.value;
+                        saveState(state);
+                        renderInteractive(false);
+                        break;
+
+                    case 'apply-template': {
+                        const tpl = STEP_TEMPLATES[btn.dataset.value];
+                        if (tpl) {
+                            state.draft.steps = tpl.map(t => ({ text: t, done: false }));
+                            saveState(state);
+                            renderInteractive(false);
+                            showToast(`Template "${btn.dataset.value}" diterapkan`);
+                        }
+                        break;
+                    }
+
+                    case 'save-task': {
+                        const title = (state.draft.title || '').trim() || 'Tugas Baru';
+                        const cleanSteps = state.draft.steps.map((s, i) => ({
+                            text: (s.text || '').trim() || `Langkah ${i + 1}`,
+                            done: Boolean(s.done)
+                        }));
+                        if (state.editingTaskId) {
+                            const idx = state.tasks.findIndex(t => t.id === state.editingTaskId);
+                            if (idx >= 0) {
+                                state.tasks[idx] = Object.assign({}, state.tasks[idx], state.draft, { title, steps: cleanSteps });
+                                state.activeTaskId = state.tasks[idx].id;
+                            }
+                            showToast('Tugas diperbarui ✓');
+                        } else {
+                            const newTask = {
+                                id: 'task-' + Date.now(),
+                                title,
+                                deadline: state.draft.deadline,
+                                difficulty: state.draft.difficulty,
+                                startTime: state.draft.startTime,
+                                completed: false,
+                                steps: cleanSteps
+                            };
+                            state.tasks.unshift(newTask);
+                            state.activeTaskId = newTask.id;
+                            showToast('Tugas baru tersimpan ✓');
+                        }
+                        state.editingTaskId = null;
+                        feedbackClick(state.soundEnabled);
+                        saveState(state);
+                        goToScreen(4);
+                        break;
+                    }
+
+                    case 'set-filter':
+                        state.activeFilter = btn.dataset.value;
+                        saveState(state);
+                        renderInteractive(false);
+                        break;
+
+                    case 'edit-task': {
+                        const task = state.tasks.find(t => t.id === btn.dataset.id);
+                        if (!task) return;
+                        state.editingTaskId = task.id;
+                        state.draft = {
+                            title: task.title,
+                            deadline: task.deadline,
+                            difficulty: task.difficulty,
+                            startTime: task.startTime,
+                            steps: task.steps.map(s => ({ text: s.text, done: s.done }))
+                        };
+                        saveState(state);
+                        goToScreen(2);
+                        break;
+                    }
+
+                    case 'delete-task': {
+                        const task = state.tasks.find(t => t.id === btn.dataset.id);
+                        if (!task) return;
+                        const ok = await confirmDialog('Hapus tugas?', `Tugas "${task.title}" akan dihapus permanen dari penyimpanan lokal.`);
+                        if (!ok) return;
+                        state.tasks = state.tasks.filter(t => t.id !== task.id);
+                        if (state.activeTaskId === task.id) {
+                            state.activeTaskId = (state.tasks[0] && state.tasks[0].id) || null;
+                        }
+                        saveState(state);
+                        renderInteractive(false);
+                        showToast('Tugas dihapus');
+                        break;
+                    }
+
+                    case 'toggle-complete': {
+                        const task = state.tasks.find(t => t.id === btn.dataset.id);
+                        if (!task) return;
+                        task.completed = !task.completed;
+                        if (task.completed) feedbackComplete(state.soundEnabled);
+                        else feedbackClick(state.soundEnabled);
+                        saveState(state);
+                        renderInteractive(false);
+                        showToast(task.completed ? `"${task.title}" selesai! ✓` : `"${task.title}" diaktifkan lagi`);
+                        break;
+                    }
+
+                    case 'start-task':
+                        state.activeTaskId = btn.dataset.id;
+                        timer.reset(state, 300);
+                        feedbackStart(state.soundEnabled);
+                        saveState(state);
+                        goToScreen(5);
+                        break;
+
+                    case 'set-wallpaper':
+                        state.wallpaperTheme = btn.dataset.value;
+                        saveState(state);
+                        renderInteractive(false);
+                        break;
+
+                    case 'snooze':
+                        feedbackClick(state.soundEnabled);
+                        showToast('Diingatkan lagi jam 19.10');
+                        break;
+
+                    case 'toggle-timer':
+                        if (state.timer.running) {
+                            timer.pause(state);
+                            feedbackClick(state.soundEnabled);
+                        } else {
+                            timer.start(state);
+                            feedbackStart(state.soundEnabled);
+                        }
+                        saveState(state);
+                        renderInteractive(false);
+                        break;
+
+                    case 'reset-timer':
+                        timer.reset(state, 300);
+                        saveState(state);
+                        renderInteractive(false);
+                        showToast('Timer direset ke 05:00');
+                        break;
+
+                    case 'toggle-step': {
+                        const task = getActiveTask(state);
+                        const idx = Number(btn.dataset.index);
+                        if (task && task.steps && task.steps[idx]) {
+                            task.steps[idx].done = !task.steps[idx].done;
+                            feedbackClick(state.soundEnabled);
+                            saveState(state);
+                            renderInteractive(false);
+                        }
+                        break;
+                    }
+
+                    case 'finish-session':
+                        feedbackComplete(state.soundEnabled);
+                        finishSession();
+                        break;
+
+                    case 'continue-session':
+                        timer.reset(state, 300);
+                        timer.start(state);
+                        feedbackStart(state.soundEnabled);
+                        saveState(state);
+                        goToScreen(6);
+                        break;
+
+                    case 'complete-and-home': {
+                        const task = getActiveTask(state);
+                        if (task) task.completed = true;
+                        state.activeFilter = 'Selesai';
+                        feedbackComplete(state.soundEnabled);
+                        saveState(state);
+                        goToScreen(4);
+                        showToast('Tugas masuk ke daftar Selesai! 🎉');
+                        break;
+                    }
+                }
+            });
+
+            boardGrid.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-board-open]');
+                if (!card) return;
+                state.currentScreen = Number(card.dataset.boardOpen);
+                switchMode('interactive');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            jumpList.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-jump]');
+                if (!btn) return;
+                feedbackClick(state.soundEnabled);
+                goToScreen(Number(btn.dataset.jump));
+            });
+
+            btnBoard.addEventListener('click', () => switchMode('board'));
+            btnInter.addEventListener('click', () => switchMode('interactive'));
+            btnSound.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                updateSoundUI();
+                saveState(state);
+                if (state.soundEnabled) feedbackClick(true);
+                showToast(state.soundEnabled ? 'Suara & getar aktif' : 'Suara & getar dimatikan');
+            });
+            btnReset.addEventListener('click', async () => {
+                const ok = await confirmDialog('Reset Demo Data?', 'Semua perubahan tugas akan dikembalikan ke data awal uji coba.');
+                if (!ok) return;
+                timer.stopLoop();
+                state = resetState();
+                updateSoundUI();
+                switchMode(state.mode);
+                showToast('Data demo berhasil direset ↺');
+            });
+
+            updateSoundUI();
+            timer.bind(state);
+            if (state.mode === 'interactive') {
+                switchMode('interactive');
+            } else {
+                renderBoard();
+            }
+        })();
+    </script>
+</body>
+</html>
